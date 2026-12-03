@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PSD Estimation Map — Caracara Field Database (2D_Map_V7)</title>
+  <!-- Load Plotly.js for interactive spatial mapping and log-scale PSD charts -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f7f6;
+      margin: 0;
+      padding: 0;
+      color: #2c3e50;
+    }
+    .app-container {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+    /* Left Pane: Spatial Surface Map */
+    .left-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-right: 2px solid #ddd;
+      background: #ffffff;
+      padding: 15px;
+      min-width: 0;
+    }
+    .banner-header {
+      background: #2c3e50;
+      color: #ffffff;
+      padding: 14px 16px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 16px;
+      border-radius: 5px;
+      margin-bottom: 12px;
+      letter-spacing: 0.2px;
+    }
+    .quick-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      background: #f8f9fa;
+      padding: 8px 12px;
+      border: 1px solid #dce1e5;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+    .quick-bar label {
+      font-weight: 700;
+      white-space: nowrap;
+      color: #2c3e50;
+    }
+    .quick-bar select {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+      font-size: 13px;
+      background: #fff;
+      color: #2c3e50;
+    }
+    #main-map {
+      flex: 1;
+      border: 2px solid #bdc3c7;
+      border-radius: 5px;
+      min-height: 0;
+    }
+
+    /* Right Pane: Controls, Plots & Estimation Tables */
+    .right-pane {
+      width: 680px;
+      max-width: 50vw;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      background: #ffffff;
+      overflow-y: auto;
+    }
+    .info-card {
+      background: #ecf0f1;
+      padding: 14px 15px;
+      border-radius: 5px;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+    .info-card table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .info-card td {
+      padding: 4px 6px;
+      vertical-align: top;
+    }
+    .info-card td:first-child {
+      width: 130px;
+    }
+    .controls-section {
+      margin-bottom: 15px;
+    }
+    .controls-section select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #bdc3c7;
+      border-radius: 5px;
+      font-size: 14px;
+      background: #fff;
+      color: #2c3e50;
+      font-weight: 500;
+    }
+    .estimation-module {
+      background: #e8f4f8;
+      padding: 15px;
+      border-radius: 5px;
+      border: 2px solid #3498db;
+      margin-bottom: 15px;
+    }
+    .estimation-module h4, .offset-controls h4 {
+      margin: 0 0 10px 0;
+      color: #2c3e50;
+      font-size: 16px;
+    }
+    .field-label {
+      display: block;
+      font-weight: bold;
+      font-size: 13.5px;
+      margin-bottom: 5px;
+    }
+    .estimation-module select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+      background: #fff;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+    .checklist-box {
+      max-height: 155px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 0;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .checklist-item input[type="checkbox"] {
+      cursor: pointer;
+      width: 15px;
+      height: 15px;
+    }
+    .offset-controls {
+      background: #fafafa;
+      padding: 15px;
+      border: 1px solid #dcdde1;
+      border-radius: 5px;
+      margin-bottom: 15px;
+    }
+    #plot-div {
+      border: 2px solid #bdc3c7;
+      border-radius: 5px;
+      margin-bottom: 15px;
+      height: 400px;
+      min-height: 360px;
+    }
+    .stats-card {
+      background-color: #e8f8f5;
+      padding: 14px 16px;
+      border-radius: 5px;
+      border: 1px solid #2ecc71;
+      margin-bottom: 18px;
+    }
+    .stats-card h4 {
+      margin: 0 0 8px 0;
+      color: #2c3e50;
+      font-size: 15px;
+    }
+    .stats-card ul {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .section-heading {
+      margin: 0 0 8px 0;
+      color: #2c3e50;
+      font-size: 15px;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #bdc3c7;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    .data-table th, .data-table td {
+      border: 1px solid #bdc3c7;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .data-table th {
+      background-color: #f2f4f6;
+      font-weight: 700;
+      color: #2c3e50;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .data-table td:first-child {
+      text-align: left;
+    }
+    .outlier-row {
+      background-color: #fdedec;
+      color: #e74c3c;
+    }
+    .est-col-header {
+      background-color: #d5f5e3 !important;
+      color: #2c3e50 !important;
+    }
+    .est-col-cell {
+      background-color: #d5f5e3;
+      font-weight: bold;
+    }
+    .weight-input {
+      width: 56px;
+      text-align: center;
+      padding: 3px 4px;
+      border-radius: 3px;
+      font-size: 13px;
+    }
+    .alpha-input {
+      border: 1px solid #3498db;
+    }
+    .beta-input {
+      border: 1px solid #e74c3c;
+    }
+    .scroll-table-wrap {
+      max-height: 250px;
+      overflow-y: auto;
+      border: 1px solid #bdc3c7;
+      margin-bottom: 15px;
+    }
+    .scroll-table-wrap .data-table {
+      margin-bottom: 0;
+      border: none;
+    }
+    .btn-download {
+      background-color: #27ae60;
+      color: #ffffff;
+      padding: 12px;
+      width: 100%;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      font-size: 15px;
+      transition: background-color 0.15s ease;
+    }
+    .btn-download:hover {
+      background-color: #219150;
+    }
+    .hidden {
+      display: none !important;
+    }
+    @media (max-width: 1024px) {
+      .app-container {
+        flex-direction: column;
+        height: auto;
+        overflow: visible;
+      }
+      .left-pane {
+        height: 55vh;
+        border-right: none;
+        border-bottom: 2px solid #ddd;
+      }
+      .right-pane {
+        width: 100%;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- LEFT PANE: INTERACTIVE SURFACE MAP -->
+    <div class="left-pane">
+      <div class="banner-header">PSD Estimation Map (Expanded Field Database)</div>
+      <div class="quick-bar">
+        <label for="quick-well-select">Quick Select Well:</label>
+        <select id="quick-well-select">
+          <option value="">-- Click a star/circle on the map or select here --</option>
+        </select>
+      </div>
+      <div id="main-map"></div>
+    </div>
+
+    <!-- RIGHT PANE: WELL DETAILS, ENGINE CONTROLS, CHARTS & TABLES -->
+    <div class="right-pane">
+      <div id="well-title" class="banner-header">Select a well on the map</div>
+
+      <div id="well-info-container" class="info-card hidden"></div>
+
+      <div id="controls-section" class="controls-section hidden">
+        <select id="plot-selector">
+          <option value="psd" selected>Particle Size Distribution (PSD)</option>
+          <option value="trajectory">Well Trajectory Profile (TVD vs Displacement)</option>
+          <option value="coordinates">Well Coordinates Plot (Top-Down Y vs X)</option>
+        </select>
+      </div>
+
+      <div id="estimation-module" class="estimation-module hidden">
+        <h4>Dynamic PSD Estimation Engine</h4>
+        <label class="field-label" for="est-layer-dropdown">Target Formation:</label>
+        <select id="est-layer-dropdown"></select>
+        <label class="field-label">Select Offset Core PSD Curves:</label>
+        <div id="offset-curve-checklist" class="checklist-box"></div>
+      </div>
+
+      <div id="offset-controls" class="offset-controls hidden">
+        <h4>Select Sub-Layers/Cores to Plot:</h4>
+        <div id="offset-layer-checklist" class="checklist-box"></div>
+      </div>
+
+      <div id="plot-div" class="hidden"></div>
+
+      <div id="tables-container"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT CONSTANTS AND DATASETS FROM 2D_Map_V7.py
+    // =========================================================================
+    const SIZES = [
+      4000.0, 3360.0, 2830.0, 2380.0, 2000.0, 1680.0, 1410.0, 1190.0, 1000.0,
+      850.0, 710.0, 590.0, 500.0, 420.0, 350.0, 297.0, 250.0, 210.0, 177.0,
+      149.0, 125.0, 105.0, 88.0, 74.0, 62.0, 53.0, 44.0, 37.0, 31.0, 26.0,
+      22.0, 19.0, 16.0, 13.0, 11.0, 9.3, 7.8, 6.5, 5.5, 4.6, 3.9, 3.3, 2.8,
+      2.3, 1.9, 1.6, 1.4, 1.2, 1.0
+    ];
+
+    const db = {
+      "JAGU-53": {"id": "JAGU-53", "field": "PEGUITA-I", "type": "new", "x": 895540, "y": 959743, "layers": [{"name": "C7-3.3", "tvd_top": 4983, "tvd_bot": 5044}, {"name": "C7-M", "tvd_top": 5077, "tvd_bot": 5108}], "similar_wells": [{"id": "JAGU-08", "field": "PEGUITA-I", "formations": "C7-3, C7-M"}, {"id": "JAGU-05", "field": "PEGUITA-I", "formations": "C7-3, C7-M"}, {"id": "JAGU-03A", "field": "PEGUITA-I", "formations": "C7-3, C7-M"}, {"id": "JAGU-24", "field": "PEGUITA-I", "formations": "C7-3, C7-M"}, {"id": "JAGT-05", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "JAGT-06", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "JAGU-15", "field": "PEGUITA-III", "formations": "C7-3, C7-M"}, {"id": "JAGU-06", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "CCS A-02", "field": "PEGUITA-III", "formations": "C7-3, C7-M"}, {"id": "CCS A-04", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "CCS B-02", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "CCS B-05", "field": "PEGUITA-III", "formations": "C7-3"}], "completions": [], "trajectory": [{"x":895540.3,"y":959743.7,"z":4982.9},{"x":895540.7,"y":959743.8,"z":4991.5},{"x":895541.3,"y":959744.0,"z":5007.1},{"x":895542.0,"y":959744.2,"z":5023.4},{"x":895542.4,"y":959744.3,"z":5033.7},{"x":895544.2,"y":959744.9,"z":5077.1},{"x":895545.5,"y":959745.3,"z":5108.3},{"x":895551.4,"y":959747.0,"z":5251.8}]},
+      "JAGU-08": {"id": "JAGU-08", "field": "PEGUITA-I", "type": "existing", "x": 895365, "y": 961400, "layers": [{"name": "C7-2.3", "tvd_top": 5221, "tvd_bot": 5225}, {"name": "C7-3", "tvd_top": 5274, "tvd_bot": 5277}, {"name": "C7-M1", "tvd_top": 5318, "tvd_bot": 5324}], "completions": [{"layer": "C7-B2", "top": 5204.0, "bot": 5212.0, "specs": "POWER FLOW 4621 4-5/8\"", "sandControl": "N/A", "status": "Closed"}, {"layer": "C7-2.3", "top": 5267.0, "bot": 5271.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "N/A", "status": "Opened"}, {"layer": "C7-3", "top": 5320.0, "bot": 5323.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "N/A", "status": "Isolated"}, {"layer": "C7-M1", "top": 5364.0, "bot": 5370.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "N/A", "status": "Isolated"}], "trajectory": [{"x":895365.0,"y":961400.0,"z":0.0},{"x":895365.3,"y":961399.8,"z":354.0},{"x":895302.1,"y":961399.0,"z":1761.3},{"x":895230.8,"y":961400.3,"z":3041.8},{"x":895234.5,"y":961401.6,"z":5273.4}]},
+      "JAGU-05": {"id": "JAGU-05", "field": "PEGUITA-I", "type": "existing", "x": 896349, "y": 960888.76, "layers": [{"name": "C7-B2", "tvd_top": 5124, "tvd_bot": 5130}], "completions": [{"layer": "C7-B2", "top": 5126.0, "bot": 5132.0, "specs": "Power Flow 4621 4-5/8\"", "sandControl": "Extension Pack", "status": "Opened"}], "trajectory": [{"x":896349.4,"y":960888.8,"z":50.0},{"x":896350.2,"y":960888.4,"z":578.0},{"x":896351.6,"y":960886.1,"z":1489.9},{"x":896353.5,"y":960884.2,"z":3085.9},{"x":896352.8,"y":960883.3,"z":4681.9}]},
+      "JAGU-03A": {"id": "JAGU-03A", "field": "PEGUITA-I", "type": "existing", "x": 894540.334, "y": 960743.7164, "layers": [{"name": "C7-A", "tvd_top": 5056, "tvd_bot": 5072}, {"name": "C7-B", "tvd_top": 5149, "tvd_bot": 5154}, {"name": "C7-3", "tvd_top": 5255, "tvd_bot": 5258}], "completions": [{"layer": "C7-A", "top": 5056.0, "bot": 5072.0, "specs": "Power Flow 4621 12 TPP", "sandControl": "FRAC PAC", "status": "Open"}, {"layer": "C7-B", "top": 5149.0, "bot": 5154.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "STAND ALONE", "status": "Closed"}, {"layer": "C7-3", "top": 5255.0, "bot": 5258.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "Isolated W/ Bull plug", "status": "Isolated"}, {"layer": "C7-M", "top": 5303.0, "bot": 5307.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "Isolated W/ BP", "status": "Isolated"}], "trajectory": [{"x":894540.3,"y":960743.7,"z":0.0},{"x":894546.4,"y":960746.5,"z":1397.0},{"x":894630.7,"y":960507.5,"z":2887.3},{"x":894713.1,"y":960296.2,"z":4078.3},{"x":894743.2,"y":960222.5,"z":5472.1}]},
+      "JAGU-24": {"id": "JAGU-24", "field": "PEGUITA-I", "type": "existing", "x": 894800, "y": 961100, "layers": [{"name": "C7-2", "tvd_top": 5353, "tvd_bot": 5358}, {"name": "C7-3", "tvd_top": 5409, "tvd_bot": 5412}, {"name": "C7-M", "tvd_top": 5456, "tvd_bot": 5459}], "completions": [{"layer": "C7-2", "top": 5353.0, "bot": 5358.0, "specs": "Power Flow 4621", "sandControl": "HRWP", "status": "Abandoned"}, {"layer": "C7-3", "top": 5409.0, "bot": 5412.0, "specs": "Power Flow 4621", "sandControl": "HRWP", "status": "Abandoned"}, {"layer": "C7-M", "top": 5456.0, "bot": 5459.0, "specs": "Power Jet 4512", "sandControl": "N/A", "status": "Abandoned"}], "trajectory": [{"x":894800.0,"y":961100.0,"z":0.0},{"x":894898.6,"y":961126.3,"z":1153.0},{"x":895366.2,"y":961254.7,"z":2381.2},{"x":895744.0,"y":961352.4,"z":3455.2},{"x":895955.2,"y":961403.5,"z":4939.8}]},
+      "JAGU-12": {"id": "JAGU-12", "field": "PEGUITA-I", "type": "existing", "x": 895000, "y": 961000, "layers": [{"name": "C7-2", "tvd_top": 5194, "tvd_bot": 5261}], "completions": [], "trajectory": [{"x":895000.0,"y":961000.0,"z":0.0},{"x":894995.5,"y":960996.8,"z":2400.1},{"x":894989.1,"y":961002.3,"z":5420.1}]},
+      "JAGU-055": {"id": "JAGU-055", "field": "PEGUITA-III", "type": "new", "x": 893488, "y": 958407, "layers": [{"name": "C7-B2", "tvd_top": 5116, "tvd_bot": 5134}, {"name": "C7-3", "tvd_top": 5254, "tvd_bot": 5282}, {"name": "C7-M", "tvd_top": 5293, "tvd_bot": 5350}], "similar_wells": [{"id": "JAGU-08", "field": "PEGUITA-I", "formations": "C7-3, C7-M"}, {"id": "JAGU-05", "field": "PEGUITA-I", "formations": "C7-B2, C7-3, C7-M"}, {"id": "JAGU-03A", "field": "PEGUITA-I", "formations": "C7-3, C7-M"}, {"id": "JAGU-24", "field": "PEGUITA-I", "formations": "C7-3, C7-M"}, {"id": "JAGT-05", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "JAGT-06", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "JAGU-15", "field": "PEGUITA-III", "formations": "C7-3, C7-M"}, {"id": "JAGU-06", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "CCS A-02", "field": "PEGUITA-III", "formations": "C7-B, C7-3, C7-M"}, {"id": "CCS A-04", "field": "PEGUITA-III", "formations": "C7-B, C7-M"}, {"id": "CCS B-02", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "CCS B-05", "field": "PEGUITA-III", "formations": "C7-3"}], "completions": [], "trajectory": [{"x":893488.1,"y":958407.2,"z":5020.8},{"x":893487.7,"y":958406.3,"z":5027.7},{"x":893486.5,"y":958404.2,"z":5044.7},{"x":893485.8,"y":958402.9,"z":5054.9},{"x":893484.9,"y":958401.1,"z":5069.4},{"x":893483.8,"y":958399.2,"z":5084.8},{"x":893481.7,"y":958395.3,"z":5116.1},{"x":893481.1,"y":958394.2,"z":5124.6},{"x":893480.5,"y":958393.0,"z":5134.5},{"x":893479.5,"y":958391.2,"z":5148.5},{"x":893478.1,"y":958388.6,"z":5169.3},{"x":893475.6,"y":958384.0,"z":5206.1},{"x":893474.6,"y":958382.2,"z":5220.4},{"x":893472.3,"y":958377.9,"z":5255.0},{"x":893471.2,"y":958375.9,"z":5271.1},{"x":893470.5,"y":958374.5,"z":5282.2},{"x":893469.7,"y":958373.1,"z":5293.6}]},
+      "JAGT-05": {"id": "JAGT-05", "field": "PEGUITA-III", "type": "existing", "x": 891351.7, "y": 957353.7, "layers": [{"name": "C7-M", "tvd_top": 5472.0, "tvd_bot": 5480.0}], "completions": [{"layer": "C7-M", "top": 5472.0, "bot": 5480.0, "specs": "4 1/2\", POWER JET 4505 OMEGA, 5TPP, 72\u00b0 FASE", "sandControl": "N/A", "status": "OPEN"}], "trajectory": [{"x":891351.8,"y":957353.7,"z":100.0},{"x":891372.2,"y":957359.2,"z":775.1},{"x":891483.6,"y":957379.4,"z":1277.9},{"x":891635.5,"y":957406.9,"z":1647.4},{"x":891798.5,"y":957437.5,"z":2011.2},{"x":891967.6,"y":957459.3,"z":2373.1},{"x":892138.2,"y":957488.4,"z":2733.9},{"x":892301.3,"y":957515.2,"z":3098.1},{"x":892458.6,"y":957540.6,"z":3464.9},{"x":892601.9,"y":957572.7,"z":3865.9},{"x":892732.2,"y":957604.6,"z":4404.6},{"x":892804.8,"y":957628.4,"z":5064.6},{"x":892859.9,"y":957643.7,"z":5812.1},{"x":892918.8,"y":957649.2,"z":6354.0},{"x":893014.3,"y":957638.8,"z":7013.6},{"x":893111.4,"y":957613.3,"z":7589.3},{"x":893213.7,"y":957577.6,"z":8169.0},{"x":893321.5,"y":957536.8,"z":8747.2},{"x":893433.4,"y":957492.6,"z":9315.7},{"x":893586.8,"y":957426.4,"z":10075.8}]},
+      "JAGT-06": {"id": "JAGT-06", "field": "PEGUITA-III", "type": "existing", "x": 892352.0, "y": 957940.0, "layers": [], "completions": [], "trajectory": [{"x":892352.0,"y":957940.0,"z":0.0},{"x":892341.6,"y":957923.6,"z":1290.9},{"x":892324.9,"y":957898.1,"z":2798.7}]},
+      "JAGT-07": {"id": "JAGT-07", "field": "PEGUITA-III", "type": "existing", "x": 891500, "y": 957500, "layers": [{"name": "C7-1", "tvd_top": 5176, "tvd_bot": 5180}, {"name": "C7-2", "tvd_top": 5210, "tvd_bot": 5218}], "completions": [{"layer": "C7-1", "top": 5176.0, "bot": 5180.0, "specs": "Casing Gun 4-5/8\", 12 TPP, 48° FASE", "sandControl": "Gravel Pack", "status": "OPEN"}, {"layer": "C7-2", "top": 5210.0, "bot": 5218.0, "specs": "Casing Gun 4-5/8\", 12 TPP, 96° FASE", "sandControl": "Gravel pack", "status": "OPEN"}], "trajectory": [{"x":891500.0,"y":957500.0,"z":0.0},{"x":891506.9,"y":957501.8,"z":999.9},{"x":891517.7,"y":957501.6,"z":1999.9},{"x":891523.5,"y":957500.3,"z":3099.8},{"x":891527.1,"y":957499.3,"z":4099.8},{"x":891532.2,"y":957497.1,"z":4822.8}]},
+      "JAGU-15": {"id": "JAGU-15", "field": "PEGUITA-III", "type": "existing", "x": 893074, "y": 958298, "layers": [], "completions": [], "trajectory": [{"x":893074,"y":958298,"z":0.0},{"x":893074,"y":958360.1,"z":3319.4},{"x":893074,"y":958396.7,"z":5446.0}]},
+      "JAGU-06": {"id": "JAGU-06", "field": "PEGUITA-III", "type": "existing", "x": 894831, "y": 958859, "layers": [], "completions": [], "trajectory": [{"x":894831,"y":958859,"z":0.0},{"x":894831,"y":958914.0,"z":4419.6},{"x":894831,"y":958931.2,"z":5404.5}]},
+      "CCS A-02": {"id": "CCS A-02", "field": "PEGUITA-III", "type": "existing", "x": 900127.0, "y": 947401.0, "layers": [], "completions": [{"layer": "C7-B", "top": 4798.0, "bot": 4802.0, "specs": "Casing Gun 4-5/8\", 12 TPP, 48\u00b0 FASE", "sandControl": "Gravel Pack", "status": "OPEN"}, {"layer": "C7-1 \n(C7_2B)", "top": 4874.0, "bot": 4880.0, "specs": "Casing Gun 4-5/8\", 12 TPP, 72\u00b0 FASE", "sandControl": "Gravel pack", "status": "OPEN"}, {"layer": "C7-2 \nC7_3", "top": 4918.0, "bot": 4920.0, "specs": "Casing Gun 4-5/8\", 12 TPP, 24\u00b0 FASE", "sandControl": "Gravel pack", "status": "CLOSED"}], "trajectory": [{"x":900115.0,"y":947394.0,"z":0.0},{"x":900115.5,"y":947418.0,"z":939.9},{"x":900103.8,"y":947649.5,"z":1802.2},{"x":900078.1,"y":947949.6,"z":2485.8},{"x":900063.0,"y":948156.6,"z":3004.7},{"x":900046.7,"y":948401.3,"z":3994.0},{"x":900043.5,"y":948469.3,"z":5012.4}]},
+      "CCS A-04": {"id": "CCS A-04", "field": "PEGUITA-III", "type": "existing", "x": 900122.63, "y": 947386.57, "layers": [], "completions": [{"layer": "C7-B", "top": 4628.0, "bot": 4633.0, "specs": "Csg Gun 4-5/8\", 12 TPP, 60\u00b0 FASE", "sandControl": "Gravel Pack", "status": "Opened"}, {"layer": "C7-M", "top": 4809.0, "bot": 4813.0, "specs": "Csg Gun 4-5/8\", 12 TPP, 48\u00b0 FASE", "sandControl": "Squeeze", "status": "Squeezed"}], "trajectory": [{"x":900113.0,"y":947387.0,"z":0.0},{"x":900113.0,"y":947393.1,"z":508.9},{"x":900113.0,"y":947509.0,"z":5136.5}]},
+      "CCS B-02": {"id": "CCS B-02", "field": "PEGUITA-III", "type": "existing", "x": 893247.0, "y": 960054.0, "layers": [], "completions": [], "trajectory": [{"x":893247.0,"y":960054.0,"z":0.0},{"x":893249.2,"y":960055.0,"z":439.9},{"x":893251.2,"y":960050.6,"z":625.9}]},
+      "CCS B-05": {"id": "CCS B-05", "field": "PEGUITA-III", "type": "existing", "x": 892324.0, "y": 960004.0, "layers": [], "completions": [{"layer": "C7-A", "top": 4606.0, "bot": 4611.0, "specs": "POWER JET OMEGA 4505 PURE 4-1/2\"", "sandControl": "NA", "status": "CLOSE"}, {"layer": "C7-1", "top": 4676.0, "bot": 4682.0, "specs": "POWER JET OMEGA 4505 PURE 4-1/2\"", "sandControl": "NA", "status": "OPEN"}], "trajectory": [{"x":892324.0,"y":960004.0,"z":0.0},{"x":892325.3,"y":960003.0,"z":394.0},{"x":892325.8,"y":960003.1,"z":519.0}]},
+      "BENG-04": {"id": "BENG-04", "field": "BENG", "type": "existing", "x": 1010489.67, "y": 964607.46, "layers": [], "completions": [{"layer": "C7-A", "top": 5057.0, "bot": 5062.0, "specs": "PERFORATING GUN, 5' x 4 5/8\"", "sandControl": "GRAVEL PACK", "status": "SQZ"}, {"layer": "C7-3", "top": 5257.0, "bot": 5260.0, "specs": "PERFORATING GUN, 3' x 4 5/8\"", "sandControl": "N/A", "status": "ISOLATION"}, {"layer": "C7-M", "top": 5289.0, "bot": 5291.0, "specs": "PERFORATING GUN, 2' x 4 5/8\"", "sandControl": "N/A", "status": "ISOLATION"}], "trajectory": [{"x":1232921.8,"y":964565.7,"z":0.0},{"x":1232921.8,"y":964641.2,"z":3605.1},{"x":1232921.8,"y":964682.0,"z":5486.7}]},
+      "BENG-05": {"id": "BENG-05", "field": "BENG", "type": "existing", "x": 898842.58, "y": 963936.4, "layers": [{"name": "C7-A", "tvd_top": 5211, "tvd_bot": 5213}, {"name": "C7-1", "tvd_top": 5321, "tvd_bot": 5326}, {"name": "C7-3", "tvd_top": 5414, "tvd_bot": 5422}, {"name": "C7-M", "tvd_top": 5483, "tvd_bot": 5486}], "completions": [{"layer": "C7-A", "top": 5211.0, "bot": 5213.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "Gravel_Pack", "status": "Opened"}, {"layer": "C7-1", "top": 5321.0, "bot": 5326.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "Gravel_Pack", "status": "Opened"}, {"layer": "C7-3", "top": 5414.0, "bot": 5416.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "Gravel_Pack", "status": "Unknown"}, {"layer": "C7-M", "top": 5483.0, "bot": 5486.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "Gravel_Pack", "status": "Unknown"}], "trajectory": [{"x":1065756.0,"y":963956.0,"z":0.0},{"x":1065749.8,"y":964316.1,"z":1950.0},{"x":1065734.4,"y":965052.1,"z":5465.7}]},
+      "BENG-06": {"id": "BENG-06", "field": "BENG", "type": "existing", "x": 898590.0, "y": 963346.0, "layers": [{"name": "C7-A", "tvd_top": 5236, "tvd_bot": 5247}, {"name": "C7-3", "tvd_top": 5441, "tvd_bot": 5445}, {"name": "C7-M", "tvd_top": 5504, "tvd_bot": 5507}], "completions": [{"layer": "C7-A", "top": 5236.0, "bot": 5247.0, "specs": "Csg Gun 4 5/8\u201d Power Flow", "sandControl": "Gravel Pack", "status": "Opened"}, {"layer": "C7-3", "top": 5441.0, "bot": 5445.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "Gravel pack", "status": "Closed"}, {"layer": "C7-M", "top": 5504.0, "bot": 5507.0, "specs": "Csg GUN 4-5/8\"", "sandControl": "NA", "status": "Closed"}], "trajectory": [{"x":898590.0,"y":963346.0,"z":0.0},{"x":898386.2,"y":963231.8,"z":2895.4},{"x":898257.5,"y":963155.0,"z":5463.6}]},
+      "BENG-07ST": {"id": "BENG-07ST", "field": "BENG", "type": "existing", "x": 899095.16, "y": 964526.8, "layers": [{"name": "C7-A", "tvd_top": 5045, "tvd_bot": 5047}, {"name": "C7-3", "tvd_top": 5248, "tvd_bot": 5258}], "completions": [{"layer": "C7-A", "top": 5078.0, "bot": 5080.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "N/A", "status": "Opened"}, {"layer": "C7-3", "top": 5282.0, "bot": 5292.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "N/A", "status": "Opened"}], "trajectory": [{"x":899095.1,"y":964526.8,"z":0.0},{"x":899003.1,"y":964345.8,"z":2557.0},{"x":898938.1,"y":964102.8,"z":5467.0}]},
+      "BENG-08": {"id": "BENG-08", "field": "BENG", "type": "existing", "x": 899820.0, "y": 964310.0, "layers": [], "completions": [{"layer": "C7-A", "top": 5327.0, "bot": 5333.0, "specs": "12 spf Power Flow 4621", "sandControl": "Stim Pack", "status": "Opened"}, {"layer": "C7-3", "top": 5543.0, "bot": 5551.0, "specs": "12 spf Power Flow 4621", "sandControl": "Stim Pack", "status": "Opened"}], "trajectory": [{"x":899820.0,"y":964310.0,"z":0.0},{"x":900031.2,"y":964482.6,"z":2870.2},{"x":900178.5,"y":964603.0,"z":5463.4}]},
+      "BENG-011": {"id": "BENG-011", "field": "ELIZITA", "type": "new", "x": 1121884.19, "y": 964688.13, "layers": [{"name": "C7-2.1", "tvd_top": 5214.97, "tvd_bot": 5226.31}, {"name": "C7-3.3", "tvd_top": 5241.72, "tvd_bot": 5261.49}], "similar_wells": [{"id": "BENG-04", "field": "Elizita", "formations": "C7-3"}, {"id": "BENG-05", "field": "Elizita", "formations": "C7-3"}, {"id": "BENG-06", "field": "Elizita", "formations": "C7-3"}, {"id": "BENG-07ST", "field": "Elizita", "formations": "C7-3"}, {"id": "BENG-08", "field": "Elizita", "formations": "C7-3"}, {"id": "JAGU-15", "field": "PEGUITA-II", "formations": "C7-3"}, {"id": "JAGU-24", "field": "PEGUITA-I", "formations": "C7-3"}, {"id": "JAGU-05", "field": "PEGUITA-I", "formations": "C7-2, C7-3"}, {"id": "JAGU-12", "field": "PEGUITA-I", "formations": "C7-2"}, {"id": "JAGU-08", "field": "PEGUITA-I", "formations": "C7-3"}, {"id": "JAGU-03A", "field": "PEGUITA-I", "formations": "C7-3"}, {"id": "CCS A-02", "field": "Caracara Sur", "formations": "C7-3"}, {"id": "CCS B-05", "field": "Caracara Sur", "formations": "C7-3, C7-2"}, {"id": "CCS A-04", "field": "Caracara Sur", "formations": "C7-2"}, {"id": "CCS B-02", "field": "Caracara Sur", "formations": "C7-2"}], "completions": [], "trajectory": [{"x":1232088.0,"y":964192.0,"z":0.0},{"x":1232088.4,"y":964190.9,"z":5141.2},{"x":1232089.1,"y":964189.1,"z":5342.3}]},
+      "BENG-012": {"id": "BENG-012", "field": "ELIZITA", "type": "new", "x": 1233965, "y": 965122, "layers": [{"name": "C7-2.1", "tvd_top": 5211.75, "tvd_bot": 5223.96}, {"name": "C7-3.3", "tvd_top": 5239.35, "tvd_bot": 5258.67}], "similar_wells": [{"id": "BENG-04", "field": "Elizita", "formations": "C7-3"}, {"id": "BENG-05", "field": "Elizita", "formations": "C7-3"}, {"id": "BENG-06", "field": "Elizita", "formations": "C7-3"}, {"id": "BENG-07ST", "field": "Elizita", "formations": "C7-3"}, {"id": "BENG-08", "field": "Elizita", "formations": "C7-3"}], "completions": [], "trajectory": [{"x":1233965.0,"y":965122.0,"z":0.0},{"x":1233965.0,"y":965122.0,"z":5334.6}]},
+      "TORO SENTADO-4": {"id": "TORO SENTADO-4", "field": "TORO SENTADO", "type": "new", "x": 1246804.73, "y": 974372.22, "layers": [{"name": "C7-2.2", "tvd_top": 5208.27, "tvd_bot": 5211.22}], "similar_wells": [{"id": "TORO SENTADO-2", "field": "TORO SENTADO", "formations": "C7-2.1, C7-3"}], "completions": [], "trajectory": [{"x":1246804.7,"y":974372.2,"z":0.0},{"x":1246941.3,"y":973994.4,"z":2964.4},{"x":1246284.0,"y":974453.0,"z":5211.2}]},
+      "TORO SENTADO-2": {"id": "TORO SENTADO-2", "field": "TORO SENTADO", "type": "existing", "x": 1245775.86, "y": 972751.24, "layers": [{"name": "C7-1", "tvd_top": 6002, "tvd_bot": 6008}, {"name": "C7-2.1", "tvd_top": 6027, "tvd_bot": 6030}, {"name": "C7-3", "tvd_top": 6056, "tvd_bot": 6059}], "completions": [{"layer": "C7-1", "top": 5813.0, "bot": 5818.0, "specs": "Power Flow 4-5/8\"", "sandControl": "GP", "status": "Cerrada"}, {"layer": "C7-2", "top": 5970.0, "bot": 5976.0, "specs": "Power Flow 4-5/8\"", "sandControl": "GP", "status": "Cerrada"}, {"layer": "C7-2.1", "top": 6027.0, "bot": 6030.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "GP", "status": "Open"}, {"layer": "C7-3", "top": 6056.0, "bot": 6059.0, "specs": "CASING GUN 4-5/8\"", "sandControl": "NA", "status": "Aislado"}], "trajectory": [{"x":911165.5,"y":971259.9,"z":0.0},{"x":911228.3,"y":971264.8,"z":1457.9},{"x":911523.5,"y":971327.7,"z":3099.8},{"x":911895.7,"y":971391.0,"z":4597.9},{"x":912056.3,"y":971425.6,"z":5421.8}]},
+      "JGSW_009": {"id": "JGSW_009", "field": "JAGUAR SW", "type": "new", "x": 1220146.9, "y": 946825.2, "layers": [{"name": "C7-M", "tvd_top": 4861.9, "tvd_bot": 5255.4}], "similar_wells": [{"id": "JAGT-05", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "JAGT-06", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "JAGU-15", "field": "PEGUITA-III", "formations": "C7-3, C7-M"}, {"id": "JAGU-06", "field": "PEGUITA-III", "formations": "C7-M"}, {"id": "JAGU-24", "field": "PEGUITA-I", "formations": "C7-B, C7-M, C7-3"}, {"id": "JAGU-05", "field": "PEGUITA-I", "formations": "C7-B2, C7-M, C7-3"}, {"id": "JAGU-08", "field": "PEGUITA-I", "formations": "C7-3, C7-M"}, {"id": "JAGU-03A", "field": "PEGUITA-I", "formations": "C7-3, C7-M"}, {"id": "CCS A-02", "field": "PEGUITA-III", "formations": "C7-B, C7-M, C7-3"}, {"id": "CCS A-04", "field": "PEGUITA-III", "formations": "C7-B, C7-M"}, {"id": "CCS B-02", "field": "PEGUITA-III", "formations": "C7-M"}], "completions": [], "trajectory": [{"x": 1220146.9, "y": 946825.2, "z": 0.0}, {"x": 1220146.9, "y": 946825.2, "z": 1600.0}, {"x": 1220146.8, "y": 946824.9, "z": 1700.0}, {"x": 1220146.4, "y": 946824.0, "z": 1799.9}, {"x": 1220145.8, "y": 946822.5, "z": 1899.8}, {"x": 1220144.9, "y": 946820.5, "z": 1999.5}, {"x": 1220143.7, "y": 946817.9, "z": 2099.1}, {"x": 1220142.3, "y": 946814.6, "z": 2198.4}, {"x": 1220140.7, "y": 946810.9, "z": 2297.5}, {"x": 1220138.8, "y": 946806.5, "z": 2396.3}, {"x": 1220136.6, "y": 946801.5, "z": 2494.7}, {"x": 1220134.2, "y": 946796.0, "z": 2592.7}, {"x": 1220131.5, "y": 946789.9, "z": 2690.3}, {"x": 1220128.6, "y": 946783.3, "z": 2787.4}, {"x": 1220125.4, "y": 946776.0, "z": 2884.0}, {"x": 1220122.0, "y": 946768.2, "z": 2980.0}, {"x": 1220118.4, "y": 946759.9, "z": 3075.4}, {"x": 1220114.5, "y": 946751.0, "z": 3170.2}, {"x": 1220110.3, "y": 946741.5, "z": 3264.3}, {"x": 1220106.0, "y": 946731.5, "z": 3357.7}, {"x": 1220101.3, "y": 946720.9, "z": 3450.2}, {"x": 1220096.5, "y": 946709.8, "z": 3542.0}, {"x": 1220091.4, "y": 946698.2, "z": 3632.9}, {"x": 1220086.1, "y": 946686.0, "z": 3723.0}, {"x": 1220082.6, "y": 946678.1, "z": 3779.3}, {"x": 1220080.6, "y": 946673.4, "z": 3812.2}, {"x": 1220075.0, "y": 946660.7, "z": 3901.2}, {"x": 1220069.5, "y": 946648.1, "z": 3990.5}, {"x": 1220064.0, "y": 946635.6, "z": 4079.9}, {"x": 1220058.5, "y": 946623.1, "z": 4169.4}, {"x": 1220053.1, "y": 946610.8, "z": 4259.1}, {"x": 1220047.7, "y": 946598.5, "z": 4348.9}, {"x": 1220042.3, "y": 946586.3, "z": 4438.8}, {"x": 1220037.0, "y": 946574.1, "z": 4528.9}, {"x": 1220031.7, "y": 946562.1, "z": 4619.1}, {"x": 1220026.4, "y": 946550.1, "z": 4709.4}, {"x": 1220021.2, "y": 946538.2, "z": 4799.9}, {"x": 1220017.6, "y": 946530.2, "z": 4861.9}, {"x": 1220015.9, "y": 946526.4, "z": 4890.5}, {"x": 1220015.8, "y": 946526.1, "z": 4892.9}, {"x": 1220010.7, "y": 946514.6, "z": 4981.1}, {"x": 1220005.5, "y": 946502.9, "z": 5071.7}, {"x": 1220000.3, "y": 946491.1, "z": 5162.4}, {"x": 1219995.1, "y": 946479.3, "z": 5253.0}, {"x": 1219994.9, "y": 946479.0, "z": 5255.4}]}
+    };
+
+    // Dynamic Trajectory Shift to lock un-drilled survey coordinates to surface map
+    Object.values(db).forEach(wellInfo => {
+      if (wellInfo.trajectory && wellInfo.trajectory.length > 0) {
+        const shiftX = wellInfo.x - wellInfo.trajectory[0].x;
+        const shiftY = wellInfo.y - wellInfo.trajectory[0].y;
+        if (shiftX !== 0 || shiftY !== 0) {
+          wellInfo.trajectory.forEach(pt => {
+            pt.x += shiftX;
+            pt.y += shiftY;
+          });
+        }
+      }
+    });
+
+    const allPSDData = {
+      "JAGU-08": [{"layer":"C7-3 (5325 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.7,98.8,97.0,93.3,86.9,77.8,66.6,54.3,42.3,31.8,23.4,17.5,13.7,11.5,10.3,9.5,8.9,8.2,7.4,6.5,5.7,4.9,4.3,3.7,3.2,2.8],"d10":58.7,"d50":198.15,"d90":383.91},{"layer":"C7-M (5366 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.3,97.7,94.5,89.4,82.5,74.0,64.8,55.6,47.2,40.0,34.1,29.3,25.6,22.6,20.0,17.8,15.9,14.2,12.7,11.4,10.4,9.4,8.5,7.7,6.9,6.2,5.5,4.8,4.3],"d10":34.52,"d50":314.12,"d90":724.23},{"layer":"C7-M (5368 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.4,98.6,96.9,93.9,89.2,82.7,74.5,65.4,56.0,47.2,39.5,33.3,28.6,25.3,23.0,21.2,19.6,18.1,16.5,14.9,13.4,11.9,10.6,9.4,8.3],"d10":11.96,"d50":132.58,"d90":305.47},{"layer":"C7-2.3 (5269 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.6,95.8,88.3,76.9,62.4,50.1,41.0,34.1,28.7,24.1,20.2,16.8,13.8,11.2,8.9,7.1,5.7,4.5,3.6,2.9,2.4,2.0,1.7,1.4,1.2,1.0,0.9,0.8],"d10":97.41,"d50":418.96,"d90":730.08}],
+      "JAGU-05": [{"layer":"C7-3 (5241 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.1,96.4,91.4,84.0,74.8,64.7,54.7,45.8,38.4,32.7,28.3,24.9,22.1,19.5,17.0,14.7,12.6,10.7,9.2,7.9,6.8,6.0,5.3],"d10":20.61,"d50":136.28,"d90":287.78},{"layer":"C7-3 (5243 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.7,97.4,92.5,84.4,73.4,60.7,47.6,35.6,25.9,18.8,14.3,11.7,10.2,9.4,8.7,8.0,7.0,6.1,5.2,4.3,3.7,3.2,2.8,2.5],"d10":59.28,"d50":183.13,"d90":333.81},{"layer":"C7-M (5295 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.2,97.2,93.3,87.2,79.5,71.3,62.7,54.0,45.4,37.3,30.0,23.5,18.2,14.0,10.8,8.3,6.4,5.0,3.9,3.1,2.5,2.0,1.7,1.4,1.1,0.9,0.8],"d10":71.43,"d50":234.62,"d90":541.22},{"layer":"C7-M (5298 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.7,98.4,94.8,88.5,80.0,70.3,60.1,49.9,40.5,32.2,25.3,19.8,15.5,12.1,9.6,7.6,6.1,4.9,4.0,3.3,2.7,2.3,1.9,1.6],"d10":38.64,"d50":143.21,"d90":304.5},{"layer":"C7-M (5312 ft)","pass":[100.0,100.0,100.0,100.0,100.0,99.8,98.8,97.0,93.2,84.7,71.2,53.9,36.9,23.4,14.4,8.9,5.6,3.6,2.4,1.7,1.2,0.9,0.7,0.5,0.4,0.3,0.2,0.1,0.1,0.1,0.0,0.0,0.0,0.0,0.0,0.0],"d10":309.84,"d50":319.21,"d90":825.13},{"layer":"C7-B2 (5129 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.4,96.6,91.1,82.5,71.7,59.9,48.4,38.3,29.8,22.8,17.3,13.0,9.8,7.4,5.5,4.2,3.2,2.4,1.9,1.4,1.1,0.8,0.7,0.5,0.4,0.3,0.3,0.2,0.2],"d10":151.72,"d50":439.13,"d90":835.61},{"layer":"C7-B2 (5130 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.7,98.4,94.6,88.0,79.2,69.1,58.7,48.6,39.5,31.5,24.8,19.3,15.0,11.6,9.1,7.1,5.6,4.4,3.5,2.8,2.3,1.9],"d10":33.48,"d50":81.1,"d90":184.21},{"layer":"C7-B2 (5134 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.9,96.3,91.5,84.0,74.2,63.4,52.4,42.0,32.7,24.9,18.7,13.9,10.3,7.6,5.7,4.2,3.2,2.4,1.8,1.4,1.1,0.8,0.6,0.5,0.4,0.3],"d10":86.81,"d50":261.94,"d90":483.43},{"layer":"C7-2 (5181 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.4,97.4,92.4,84.1,72.8,60.1,47.5,36.3,26.8,19.3,13.7,9.6,6.7,4.7,3.3,2.3,1.6,1.2],"d10":26.54,"d50":40.33,"d90":97.09},{"layer":"C7-2 (5182 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.6,98.7,96.4,92.0,85.0,75.3,63.6,51.3,40.0,30.1,22.0,15.8,11.2,7.8,5.5,3.8,2.7,1.9,1.4,1.0,0.7,0.5,0.4,0.3,0.2,0.2,0.1],"d10":99.1,"d50":278.7,"d90":477.51}],
+      "JAGU-03A": [{"layer":"C7-3 (5258 ft)","pass":[100.0,100.0,100.0,100.0,100.0,99.8,99.3,98.5,97.3,95.3,92.5,88.6,83.7,77.6,70.6,62.9,55.0,47.2,40.0,33.6,28.2,23.7,20.2,17.5,15.3,13.5,11.9,10.5,9.3,8.2,7.1,6.2,5.4,4.7,4.1,3.6],"d10":34.44,"d50":224.23,"d90":631.98},{"layer":"C7-M (5305 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.7,99.1,98.0,95.9,92.4,87.4,80.8,72.8,63.7,54.1,44.5,35.4,27.2,20.3,14.8,10.5,7.3,5.1,3.5,2.4,1.7,1.2,0.8,0.6,0.4,0.3,0.2,0.2],"d10":71.93,"d50":273.11,"d90":462.53},{"layer":"C7-M (5337 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.6,98.7,96.6,92.5,85.9,76.9,66.1,54.5,43.1,33.1,24.6,17.9,12.7,8.9,6.2,4.3,3.0,2.1,1.5,1.1,0.8,0.6,0.4,0.3,0.2,0.2],"d10":78.43,"d50":147.41,"d90":317.51}],
+      "JAGU-24": [{"layer":"C7-3 (5414.3 ft)","pass":[100.0,100.0,100.0,100.0,99.7,99.6,99.0,98.5,98.0,97.3,96.7,96.0,95.0,94.3,93.3,91.8,88.2,77.6,48.5,25.7,10.3,3.3,1.5,1.0,0.8,0.6,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"d10":124.16,"d50":178.69,"d90":273.71},{"layer":"C7-3 (5416.4 ft)","pass":[100.0,100.0,100.0,100.0,99.6,99.1,98.1,96.8,94.9,90.7,86.1,80.9,74.8,68.4,61.7,54.3,44.8,35.8,26.5,17.6,10.6,5.7,3.0,1.7,1.1,0.7,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"d10":122.0,"d50":233.53,"d90":462.71},{"layer":"C7-3 (5426.5 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,99.4,98.3,96.0,91.9,85.5,76.5,65.5,53.6,41.9,31.5,22.8,16.0,10.9,7.3,4.9,3.2,2.1,1.4,1.0,0.7,0.5,0.3,0.2,0.2,0.1,0.1,0.1],"d10":101.44,"d50":343.05,"d90":554.21},{"layer":"C7-M (5457.5 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,99.6,98.0,95.4,89.5,83.1,76.7,70.3,63.8,57.3,50.8,44.1,37.2,30.1,22.9,15.4,8.2,4.7,2.7,1.7,0.9,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"d10":110.02,"d50":291.7,"d90":862.71},{"layer":"C7-M (5459.4 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.6,98.5,95.3,89.2,80.1,68.9,56.7,44.5,33.3,23.8,16.4,11.0,7.1,4.6,2.9,1.8,1.2,0.8,0.5,0.4,0.2,0.2,0.1,0.1],"d10":71.34,"d50":133.56,"d90":301.9},{"layer":"C7-M (5462.2 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.5,98.2,95.3,90.1,82.2,72.1,60.5,48.7,37.6,27.9,19.9,13.8,9.3,6.1,4.0,2.6,1.7,1.1,0.7,0.5,0.3,0.2,0.2,0.1,0.1,0.1,0.0],"d10":108.91,"d50":263.08,"d90":500.0}],
+      "CCS A-04": [{"layer":"C7-B (4628 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.8,94.6,84.7,72.0,58.7,46.8,36.6,28.2,21.6,16.6,12.8,10.0,7.9,6.3,5.2,4.2,3.4,2.8,2.4,2.0,1.7,1.5,1.2,1.1,0.9,0.8],"d10":105.0,"d50":309.28,"d90":638.38},{"layer":"C7-B (4631 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.8,95.1,87.8,77.0,64.9,53.0,42.4,33.4,25.9,20.0,15.3,11.8,9.2,7.2,5.7,4.5,3.6,2.9,2.4,1.9,1.6,1.4,1.2],"d10":64.92,"d50":165.71,"d90":313.25},{"layer":"C7-2.2 (4746 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.5,98.1,94.4,87.2,76.9,64.6,52.3,41.3,32.2,24.8,19.1,14.8,11.4,8.9,7.1,5.7,4.5,3.6,2.9,2.4,2.0,1.7,1.4,1.2,1.0,0.9],"d10":79.52,"d50":240.23,"d90":454.49},{"layer":"C7-M (4810 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.8,95.8,89.2,79.3,67.4,55.0,43.8,34.3,26.6,20.6,15.9,12.3,9.6,7.6,6.0,4.8,3.9,3.1,2.6,2.1,1.8,1.5,1.2,1.0,0.9],"d10":75.98,"d50":230.13,"d90":427.79}],
+      "JAGT-06": [{"layer":"C7-M (5301 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.5,94.9,87.0,75.2,61.2,47.3,35.2,25.5,18.2,12.9,9.1,6.5,4.7,3.4,2.5,1.9,1.4,1.1,0.9,0.7,0.5,0.4,0.3,0.3,0.2,0.2,0.1,0.1,0.1],"d10":185.19,"d50":516.36,"d90":894.23},{"layer":"C7-M (5305 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.7,94.8,85.9,71.9,55.4,40.2,27.9,18.9,12.7,8.6,5.9,4.1,2.9,2.0,1.5,1.1,0.8,0.6,0.5,0.3,0.3,0.2,0.2,0.1,0.1,0.1,0.1],"d10":160.01,"d50":393.18,"d90":634.39}],
+      "CCS B-05": [{"layer":"C7-2 (4791 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.2,96.1,88.6,76.2,61.7,47.7,35.8,26.2,19.1,13.9,10.2,7.6,5.7,4.3,3.3,2.6,2.0,1.6,1.3,1.0,0.8,0.7,0.5,0.4,0.4,0.3],"d10":124.08,"d50":257.65,"d90":515.28},{"layer":"C7-3 (4822 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.2,96.4,89.6,78.3,64.9,51.5,39.8,30.1,22.5,16.7,12.3,9.1,6.7,5.0,3.8,2.9,2.2,1.7,1.3,1.0,0.8,0.7,0.5],"d10":67.24,"d50":172.96,"d90":298.54}],
+      "JAGT-05": [{"layer":"C7-M (5480 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.0,95.8,88.2,75.8,60.9,46.2,33.7,23.9,16.7,11.6,8.0,5.6,4.0,2.8,2.0,1.4,1.0,0.7,0.5,0.4,0.3,0.2,0.1,0.1,0.1,0.1,0.1,0.0,0.0],"d10":160.77,"d50":523.51,"d90":870.3}],
+      "CCS A-02": [{"layer":"C7-B (4800 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.5,97.4,91.8,81.6,68.2,54.1,41.5,31.1,23.0,16.9,12.4,9.0,6.6,4.8,3.6,2.7,2.0,1.5,1.1,0.9,0.6,0.5,0.4,0.3],"d10":79.4,"d50":196.25,"d90":339.46},{"layer":"C7-M (4951 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.9,95.1,87.0,74.8,60.8,47.1,35.5,26.1,19.0,13.8,10.0,7.3,5.4,4.0,3.0,2.2,1.7,1.2,0.9,0.7,0.5,0.4,0.3,0.2],"d10":88.0,"d50":184.81,"d90":361.64},{"layer":"C7-3 (4921 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.4,97.2,91.4,80.9,66.8,52.2,39.3,28.9,20.8,15.0,10.8,7.8,5.7,4.2,3.1,2.3,1.7,1.3,1.0,0.7,0.5,0.4,0.3,0.2,0.2],"d10":101.44,"d50":242.92,"d90":409.68}],
+      "JAGU-15": [{"layer":"C7-3 (5202 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.6,98.4,94.6,86.6,74.1,59.5,45.4,33.5,24.1,17.1,12.1,8.6,6.1,4.4,3.2,2.3,1.7,1.3,0.9,0.7,0.5,0.4,0.3,0.2,0.2,0.1],"d10":113.88,"d50":265.17,"d90":444.62},{"layer":"C7-3 (5205 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.5,97.5,91.5,80.3,65.5,50.4,37.4,27.2,19.5,14.0,10.0,7.2,5.2,3.8,2.8,2.1,1.5,1.1,0.8,0.6,0.5,0.3,0.3,0.2,0.2],"d10":105.0,"d50":248.8,"d90":408.33},{"layer":"C7-M (5240 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.3,96.5,89.1,76.5,61.2,46.5,33.7,23.9,16.9,11.9,8.4,6.0,4.3,3.1,2.3,1.7,1.2,0.9,0.7,0.5,0.4,0.3,0.2,0.2,0.1],"d10":115.17,"d50":261.21,"d90":427.42}],
+      "JAGU-06": [{"layer":"C7-M (5240 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.7,94.6,85.0,70.3,53.7,38.6,26.5,17.8,11.9,8.0,5.4,3.7,2.6,1.8,1.3,0.9,0.7,0.5,0.4,0.3,0.2,0.1,0.1,0.1,0.1,0.0],"d10":160.85,"d50":333.68,"d90":535.48},{"layer":"C7-M (5243 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.4,94.1,84.4,70.0,53.5,38.4,26.3,17.6,11.7,7.8,5.3,3.6,2.5,1.7,1.2,0.9,0.6,0.4,0.3,0.2,0.2,0.1,0.1,0.1,0.1,0.0,0.0,0.0,0.0],"d10":273.71,"d50":566.27,"d90":932.14},{"layer":"C7-M (5245 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.6,94.0,83.5,68.3,51.6,36.8,25.1,16.8,11.2,7.5,5.1,3.5,2.5,1.7,1.2,0.9,0.6,0.5,0.3,0.2,0.2,0.1,0.1,0.1,0.1,0.0],"d10":166.4,"d50":343.33,"d90":546.67},{"layer":"C7-M (5248 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.2,96.8,90.5,79.4,64.9,50.1,37.0,26.4,18.6,13.0,9.1,6.4,4.6,3.3,2.4,1.7,1.3,0.9,0.7,0.5,0.4,0.3,0.2,0.2,0.1,0.1,0.1,0.1,0.0],"d10":218.62,"d50":500.86,"d90":844.75},{"layer":"C7-M (5254 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.2,93.3,83.0,68.3,52.4,38.3,27.2,18.9,13.0,9.0,6.3,4.4,3.1,2.2,1.6,1.1,0.8,0.6,0.4,0.3,0.2,0.2,0.1,0.1,0.1,0.1,0.0],"d10":184.21,"d50":407.92,"d90":673.53},{"layer":"C7-M (5261 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.6,98.3,93.9,84.7,71.0,55.4,40.5,28.5,19.6,13.4,9.2,6.4,4.5,3.2,2.3,1.6,1.2,0.9,0.6,0.5,0.4,0.3,0.2,0.2,0.1,0.1],"d10":130.63,"d50":245.92,"d90":465.31}],
+      "CCS B-02": [{"layer":"C7-M (4900 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.8,98.9,96.0,89.8,80.2,68.5,55.9,44.4,34.6,26.6,20.4,15.6,12.0,9.2,7.1,5.5,4.3,3.4,2.6,2.1,1.7,1.3,1.1,0.8,0.7,0.6],"d10":88.0,"d50":227.86,"d90":427.42}],
+      "BENG-04": [{"layer":"C7-3 (5258 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,98.94,95.54,89.61,81.23,70.94,59.62,48.29,37.85,28.94,21.85,16.54,12.77,10.16,8.36,7.08,6.09,5.29,4.6,4.0,3.46,3.0,2.61,2.27,1.97,1.72,1.49],"d10":86.76,"d50":257.09,"d90":505.92}],
+      "BENG-05": [{"layer":"C7-3 (5415 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.74,98.72,96.58,93.01,87.92,81.53,74.33,66.97,60.03,53.94,48.85,44.71,41.35,38.52,36.05,33.78,31.65,29.6,27.63,25.73,23.89,22.13,20.43,18.77,17.14,15.52],"d10":5.1,"d50":130.42,"d90":378.61},{"layer":"C7-3 (5415 ft - m-fg cln)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,98.94,95.75,90.02,81.67,71.12,59.32,47.54,37.01,28.57,22.54,18.68,16.43,15.14,14.24,13.37,12.38,11.25,10.07,8.93,7.92,7.05,6.31,5.69,5.13,4.6],"d10":30.69,"d50":218.35,"d90":419.83}],
+      "BENG-06": [{"layer":"C7-3 (5442 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.73,97.55,92.88,85.65,76.31,65.71,54.93,44.99,36.62,30.12,25.41,22.12,19.79,18.0,16.47,15.04,13.65,12.31,11.07,9.93,8.9,7.99,7.17,6.43,5.74,5.09],"d10":26.31,"d50":230.16,"d90":468.14}],
+      "BENG-07ST": [{"layer":"C7-3 (5283 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.32,96.82,91.97,84.54,74.85,63.78,52.5,42.19,33.69,27.32,22.93,20.06,18.14,16.65,15.27,13.84,12.33,10.81,9.35],"d10":10.06,"d50":71.09,"d90":142.63},{"layer":"C7-3 (5289 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.99,99.43,97.58,94.0,88.5,81.21,72.61,63.43,54.45,46.32,39.45,33.92,29.61,26.25,23.51,21.12,18.92,16.81,14.8,12.92,11.21,9.7,8.39,7.26],"d10":13.59,"d50":114.05,"d90":262.82},{"layer":"C7-3 (5291 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.96,99.02,96.22,91.03,83.31,73.47,62.38,51.19,40.99,32.56,26.2,21.79,18.9,16.98,15.56,14.28,12.98,11.63,10.27,8.99,7.83,6.83,5.95],"d10":18.37,"d50":122.66,"d90":244.87},{"layer":"C7-3 (5293 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.92,98.8,95.85,90.63,83.11,73.73,63.33,52.95,43.55,35.76,29.82,25.55,22.56,20.36,18.54,16.83,15.12,13.41,11.77,10.25,8.91,7.75],"d10":12.63,"d50":99.66,"d90":206.44}],
+      "BENG-08": [{"layer":"C7-3 (5549 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.51,97.68,94.11,88.57,81.14,72.27,62.65,53.12,44.39,36.94,30.93,26.27,22.7,19.9,17.62,15.63,13.84,12.18,10.65,9.28,8.06,7.01,6.11,5.33,4.65],"d10":24.1,"d50":166.99,"d90":368.06},{"layer":"C7-3 (5551 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.88,98.94,96.49,92.03,85.34,76.62,66.56,56.1,46.23,37.69,30.85,25.71,21.99,19.28,17.2,15.43,13.81,12.26,10.77,9.4,8.16,7.08,6.17,5.39,4.73,4.15],"d10":28.19,"d50":189.61,"d90":398.76}],
+      "JAGU-12": [{"layer":"C7-2 (5194 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.97,99.73,98.93,97.42,94.97,91.43,86.76,81.02,74.41,67.22,59.82,52.57,45.75,39.61,34.27,29.77,26.08,23.1,20.69,18.7,16.99,15.47,14.08,12.79,11.59,10.49,9.47,8.52,7.63],"d10":14.0,"d50":160.0,"d90":470.0},{"layer":"C7-2 (5199 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.87,99.29,97.96,95.46,91.45,85.79,78.62,70.36,61.64,53.16,45.47,38.93,33.64,29.49,26.25,23.64,21.43,19.45,17.61,15.88,14.26,12.77,11.42,10.21,9.14,8.17,7.28],"d10":15.0,"d50":165.0,"d90":400.0},{"layer":"C7-2 (5258 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.97,98.7,95.94,91.28,84.69,76.52,67.42,58.18,49.53,41.95,35.66,30.61,26.57,23.29,20.5,18.03,15.77,13.69,11.8,10.12,8.66,7.42,6.37,5.49],"d10":19.0,"d50":126.0,"d90":288.0},{"layer":"C7-2 (5261 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,98.87,96.44,92.14,85.81,77.68,68.42,58.91,50.07,42.58,36.77,32.62,29.77,27.76,26.09,24.36,22.57,20.67,18.67,16.56,14.34,12.23],"d10":7.5,"d50":88.0,"d90":200.0}],
+      "JAGT-07": [{"layer":"C7-2 (5211 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,99.97,99.41,98.0,95.36,91.24,85.58,78.48,70.3,61.55,52.84,44.73,37.64,31.79,27.18,23.67,21.01,18.94,17.25,15.8,14.5,13.32,12.23,11.24,10.33,9.49,8.7,7.95,7.23,6.52,5.82],"d10":25.0,"d50":270.0,"d90":680.0},{"layer":"C7-2 (5216 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,99.98,99.43,97.82,94.62,89.49,82.39,73.62,63.8,53.75,44.28,36.03,29.35,24.3,20.66,18.09,16.22,14.75,13.48,12.31,11.21,10.19,9.27,8.43,7.68,7.0,6.37,5.77,5.2,4.64,4.11],"d10":43.0,"d50":320.0,"d90":730.0}],
+      "TORO SENTADO-2": [
+        {"layer":"C7-1 (6008 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,78.4,63.0,49.5,31.1,16.9,9.0,4.9,2.1,1.2,1.2,0.3,0.1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"d10":430.0,"d50":700.0,"d90":1150.0},
+        {"layer":"C7-2.1 (6030 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.7,98.5,98.5,96.8,94.5,89.0,78.4,62.5,42.4,24.6,14.5,14.5,3.4,1.0,0.3,0.2,0.1,0.1,0.1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"d10":200.0,"d50":380.0,"d90":890.0},
+        {"layer":"C7-3 (6059 ft)","pass":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.9,99.5,99.5,98.2,96.2,91.1,82.0,67.9,50.3,25.4,12.8,12.8,2.7,1.1,0.5,0.3,0.1,0.1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"d10":220.0,"d50":354.0,"d90":800.0}
+      ]
+    };
+
+    // Dynamic Extrapolation for old curves down to 1.0 um (exact 2D_Map_V7.py logic)
+    Object.values(allPSDData).forEach(curves => {
+      curves.forEach(c => {
+        if (c.pass.length === 36) {
+          const lastPass = c.pass[c.pass.length - 1];
+          const extended = SIZES.slice(36).map(s => lastPass * (s / 9.3));
+          c.pass.push(...extended);
+        } else if (c.pass.length < SIZES.length) {
+          const curLen = c.pass.length;
+          const lastPass = c.pass[curLen - 1];
+          const lastSize = SIZES[curLen - 1];
+          const extended = SIZES.slice(curLen).map(s => lastPass * (s / lastSize));
+          c.pass.push(...extended);
+        }
+      });
+    });
+
+    // =========================================================================
+    // 2. APPLICATION STATE & CORE ESTIMATION ENGINE
+    // =========================================================================
+    const state = {
+      currentWellId: null,
+      selectedTargetLayer: null,
+      selectedTargetCurves: [],
+      selectedOffsetLayers: [],
+      overrides: {},
+      currentCsvRows: null
+    };
+
+    function mean(arr) {
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function stdPopulation(arr) {
+      // Replicates numpy.std(arr) with ddof=0
+      const m = mean(arr);
+      const variance = arr.reduce((acc, v) => acc + (v - m) ** 2, 0) / arr.length;
+      return Math.sqrt(variance);
+    }
+
+    function calculateZScore(val, m, s) {
+      return s > 0 ? Math.abs(val - m) / s : 0;
+    }
+
+    // Replicates numpy.interp(x, xp, fp) assuming xp is monotonically non-decreasing
+    function npInterp(x, xp, fp) {
+      if (x <= xp[0]) return fp[0];
+      if (x >= xp[xp.length - 1]) return fp[fp.length - 1];
+      for (let i = 0; i < xp.length - 1; i++) {
+        if (x >= xp[i] && x <= xp[i + 1]) {
+          if (xp[i + 1] === xp[i]) return fp[i];
+          const t = (x - xp[i]) / (xp[i + 1] - xp[i]);
+          return fp[i] + t * (fp[i + 1] - fp[i]);
+        }
+      }
+      return fp[fp.length - 1];
+    }
+
+    function roundTo1(num) {
+      return Math.round((num + Number.EPSILON) * 10) / 10;
+    }
+
+    function runPipeline(targetWellId, selectedCurves, overrides = {}) {
+      const target = db[targetWellId];
+      if (!target || !selectedCurves || selectedCurves.length === 0) {
+        return null;
+      }
+
+      const d10s = [];
+      const d50s = [];
+      const activeData = [];
+
+      selectedCurves.forEach(entry => {
+        const [wName, lName] = entry.split('|');
+        const curve = (allPSDData[wName] || []).find(c => c.layer === lName);
+        if (curve) {
+          d10s.push(curve.d10);
+          d50s.push(curve.d50);
+          activeData.push({
+            w: wName,
+            layerName: lName,
+            val_id: entry,
+            d10: curve.d10,
+            d50: curve.d50,
+            pass: curve.pass.slice()
+          });
+        }
+      });
+
+      if (activeData.length === 0) return null;
+
+      const m10 = mean(d10s);
+      const s10 = stdPopulation(d10s);
+      const m50 = mean(d50s);
+      const s50 = stdPopulation(d50s);
+
+      let totalWeight = 0;
+      const weightTable = [];
+
+      activeData.forEach(data => {
+        const wName = data.w;
+        const valId = data.val_id;
+
+        let dist = Math.sqrt((db[wName].x - target.x) ** 2 + (db[wName].y - target.y) ** 2);
+        dist = Math.max(dist, 1.0);
+
+        const z10 = calculateZScore(data.d10, m10, s10);
+        const z50 = calculateZScore(data.d50, m50, s50);
+        const isOutlier = (z10 > 1.25) || (z50 > 1.25);
+
+        const defaultBeta = isOutlier ? 0.1 : 1.0;
+        const defaultAlpha = (db[wName].field === target.field) ? 1.0 : 0.5;
+
+        const alpha = overrides[`alpha_${valId}`] !== undefined ? parseFloat(overrides[`alpha_${valId}`]) : defaultAlpha;
+        const beta = overrides[`beta_${valId}`] !== undefined ? parseFloat(overrides[`beta_${valId}`]) : defaultBeta;
+
+        const rawW = (1 / (dist ** 2)) * alpha * beta;
+        data.raw_w = rawW;
+        totalWeight += rawW;
+
+        weightTable.push({
+          "Core ID": `${wName} : ${data.layerName}`,
+          "Dist (m/ft)": Math.round(dist),
+          "Field α": alpha,
+          "Outlier β": beta,
+          "D50": roundTo1(data.d50),
+          "is_outlier": isOutlier,
+          "val_id": valId,
+          "Wt (%)": 0
+        });
+      });
+
+      if (totalWeight === 0) {
+        totalWeight = activeData.length;
+        activeData.forEach(d => { d.raw_w = 1.0; });
+      }
+
+      const globalEstPass = new Array(SIZES.length).fill(0);
+      activeData.forEach((data, i) => {
+        const normW = data.raw_w / totalWeight;
+        weightTable[i]["Wt (%)"] = roundTo1(normW * 100);
+        for (let k = 0; k < SIZES.length; k++) {
+          globalEstPass[k] += data.pass[k] * normW;
+        }
+      });
+
+      const columns = ["Size (um)", `${targetWellId} Est (%)`];
+      activeData.forEach(data => {
+        columns.push(`${data.w} (${data.layerName})`);
+      });
+
+      const csvRows = SIZES.map((sz, idx) => {
+        const row = {
+          "Size (um)": sz,
+          [`${targetWellId} Est (%)`]: roundTo1(100 - globalEstPass[idx])
+        };
+        activeData.forEach(data => {
+          row[`${data.w} (${data.layerName})`] = roundTo1(100 - data.pass[idx]);
+        });
+        return row;
+      });
+
+      return { activeData, globalEstPass, weightTable, columns, csvRows };
+    }
+
+    // =========================================================================
+    // 3. MAP INITIALIZATION & UI CONTROLLERS
+    // =========================================================================
+    function initMapAndDropdown() {
+      const targetX = [], targetY = [], targetTxt = [];
+      const offsetX = [], offsetY = [], offsetTxt = [];
+
+      const quickSelect = document.getElementById('quick-well-select');
+      const targetGroup = document.createElement('optgroup');
+      targetGroup.label = 'Target Wells (Dynamic Estimation Engine)';
+      const offsetGroup = document.createElement('optgroup');
+      offsetGroup.label = 'Offset Analog Wells (Core PSDs & Trajectories)';
+
+      Object.entries(db).forEach(([k, v]) => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = `${k} (${v.field})`;
+        if (v.type === 'new') {
+          targetX.push(v.x);
+          targetY.push(v.y);
+          targetTxt.push(k);
+          targetGroup.appendChild(opt);
+        } else {
+          offsetX.push(v.x);
+          offsetY.push(v.y);
+          offsetTxt.push(k);
+          offsetGroup.appendChild(opt);
+        }
+      });
+
+      quickSelect.appendChild(targetGroup);
+      quickSelect.appendChild(offsetGroup);
+
+      const traces = [
+        {
+          x: offsetX,
+          y: offsetY,
+          text: offsetTxt,
+          mode: 'markers+text',
+          name: 'Offset Analog Wells',
+          textposition: 'top center',
+          marker: { size: 12, color: '#3498db' },
+          hovertemplate: '<b>%{text}</b><br>Easting: %{x}<br>Northing: %{y}<extra>Offset Analog</extra>'
+        },
+        {
+          x: targetX,
+          y: targetY,
+          text: targetTxt,
+          mode: 'markers+text',
+          name: 'Target Wells (Engine)',
+          textposition: 'top center',
+          marker: { size: 18, color: '#e74c3c', symbol: 'star' },
+          hovertemplate: '<b>%{text}</b><br>Easting: %{x}<br>Northing: %{y}<extra>Target Well</extra>'
+        }
+      ];
+
+      const layout = {
+        title: 'Expanded Field Surface Locations',
+        xaxis: { title: 'Easting' },
+        yaxis: { title: 'Northing', scaleanchor: 'x', scaleratio: 1 },
+        hovermode: 'closest',
+        margin: { l: 65, r: 40, b: 65, t: 50 },
+        legend: { orientation: 'h', yanchor: 'top', y: -0.15, xanchor: 'center', x: 0.5 }
+      };
+
+      const mapDiv = document.getElementById('main-map');
+      Plotly.newPlot(mapDiv, traces, layout, { responsive: true });
+
+      mapDiv.on('plotly_click', data => {
+        if (data && data.points && data.points.length > 0) {
+          const wellId = data.points[0].text;
+          if (db[wellId]) {
+            quickSelect.value = wellId;
+            selectWell(wellId, true);
+          }
+        }
+      });
+
+      quickSelect.addEventListener('change', e => {
+        if (e.target.value && db[e.target.value]) {
+          selectWell(e.target.value, true);
+        }
+      });
+    }
+
+    function selectWell(wellId, resetLayer = true) {
+      state.currentWellId = wellId;
+      state.overrides = {};
+      const wellData = db[wellId];
+      const isNew = wellData.type === 'new';
+
+      document.getElementById('well-title').textContent = `Well: ${wellId}`;
+
+      const layersText = (wellData.layers && wellData.layers.length > 0)
+        ? wellData.layers.map(l => l.name).join(', ')
+        : 'Derived from PSD Logs';
+
+      const infoContainer = document.getElementById('well-info-container');
+      infoContainer.innerHTML = `
+        <table>
+          <tr><td><b>Field Name:</b></td><td>${wellData.field}</td></tr>
+          <tr><td><b>Type:</b></td><td>${isNew ? 'Target Estimation' : 'Offset Analog'}</td></tr>
+          <tr><td><b>Surface:</b></td><td>X = ${wellData.x} | Y = ${wellData.y}</td></tr>
+          <tr><td><b>Target Layers:</b></td><td>${layersText}</td></tr>
+        </table>
+      `;
+      infoContainer.classList.remove('hidden');
+      document.getElementById('controls-section').classList.remove('hidden');
+
+      const estMod = document.getElementById('estimation-module');
+      const offCtrl = document.getElementById('offset-controls');
+
+      if (isNew) {
+        estMod.classList.remove('hidden');
+        offCtrl.classList.add('hidden');
+
+        const estDropdown = document.getElementById('est-layer-dropdown');
+        estDropdown.innerHTML = '';
+        (wellData.layers || []).forEach(l => {
+          const opt = document.createElement('option');
+          opt.value = l.name;
+          opt.textContent = `${l.name} Formation`;
+          estDropdown.appendChild(opt);
+        });
+
+        if (resetLayer || !state.selectedTargetLayer) {
+          state.selectedTargetLayer = wellData.layers && wellData.layers.length > 0 ? wellData.layers[0].name : null;
+        }
+        estDropdown.value = state.selectedTargetLayer;
+
+        populateTargetChecklist();
+      } else {
+        estMod.classList.add('hidden');
+        offCtrl.classList.remove('hidden');
+        populateOffsetChecklist(wellId);
+      }
+
+      updateVisuals();
+    }
+
+    function populateTargetChecklist() {
+      const checklistDiv = document.getElementById('offset-curve-checklist');
+      checklistDiv.innerHTML = '';
+      state.selectedTargetCurves = [];
+
+      const baseLayer = state.selectedTargetLayer ? state.selectedTargetLayer.split('.')[0] : '';
+
+      Object.entries(allPSDData).forEach(([w, curves]) => {
+        curves.forEach(c => {
+          if (baseLayer && c.layer.includes(baseLayer)) {
+            const val = `${w}|${c.layer}`;
+            state.selectedTargetCurves.push(val);
+
+            const label = document.createElement('label');
+            label.className = 'checklist-item';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = val;
+            cb.checked = true;
+            cb.addEventListener('change', () => {
+              if (cb.checked) {
+                if (!state.selectedTargetCurves.includes(val)) state.selectedTargetCurves.push(val);
+              } else {
+                state.selectedTargetCurves = state.selectedTargetCurves.filter(item => item !== val);
+              }
+              updateVisuals();
+            });
+
+            label.appendChild(cb);
+            label.appendChild(document.createTextNode(`${w} :: ${c.layer}`));
+            checklistDiv.appendChild(label);
+          }
+        });
+      });
+    }
+
+    function populateOffsetChecklist(wellId) {
+      const checklistDiv = document.getElementById('offset-layer-checklist');
+      checklistDiv.innerHTML = '';
+      state.selectedOffsetLayers = [];
+
+      const curves = allPSDData[wellId] || [];
+      if (curves.length === 0) {
+        checklistDiv.innerHTML = '<div style="color:#64748b;font-size:13px;">No core PSD logs available for this offset well.</div>';
+        return;
+      }
+
+      curves.forEach(c => {
+        state.selectedOffsetLayers.push(c.layer);
+        const label = document.createElement('label');
+        label.className = 'checklist-item';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = c.layer;
+        cb.checked = true;
+        cb.addEventListener('change', () => {
+          if (cb.checked) {
+            if (!state.selectedOffsetLayers.includes(c.layer)) state.selectedOffsetLayers.push(c.layer);
+          } else {
+            state.selectedOffsetLayers = state.selectedOffsetLayers.filter(item => item !== c.layer);
+          }
+          updateVisuals();
+        });
+
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(c.layer));
+        checklistDiv.appendChild(label);
+      });
+    }
+
+    function updateVisuals() {
+      const wellId = state.currentWellId;
+      if (!wellId) return;
+
+      const well = db[wellId];
+      const plotType = document.getElementById('plot-selector').value;
+      const plotDiv = document.getElementById('plot-div');
+      const tablesContainer = document.getElementById('tables-container');
+
+      plotDiv.classList.remove('hidden');
+      tablesContainer.innerHTML = '';
+      state.currentCsvRows = null;
+
+      if (plotType === 'trajectory') {
+        const tr = well.trajectory || [];
+        const traces = [];
+        if (tr.length > 0) {
+          const dist = [0];
+          const z = [tr[0].z];
+          for (let i = 1; i < tr.length; i++) {
+            dist.push(Math.sqrt((tr[i].x - tr[0].x) ** 2 + (tr[i].y - tr[0].y) ** 2));
+            z.push(tr[i].z);
+          }
+          traces.push({
+            x: dist,
+            y: z,
+            mode: 'lines+markers',
+            line: { color: '#2c3e50', width: 3 }
+          });
+        }
+        Plotly.newPlot(plotDiv, traces, {
+          title: `${wellId} Vertical Profile`,
+          xaxis: { title: 'Displacement' },
+          yaxis: { title: 'TVD', autorange: 'reversed' },
+          margin: { l: 65, r: 30, t: 50, b: 55 }
+        }, { responsive: true });
+        return;
+      }
+
+      if (plotType === 'coordinates') {
+        const tr = well.trajectory || [];
+        const traces = [];
+        if (tr.length > 0) {
+          traces.push({
+            x: tr.map(pt => pt.x),
+            y: tr.map(pt => pt.y),
+            mode: 'lines+markers',
+            line: { color: '#8e44ad', width: 3 }
+          });
+        }
+        Plotly.newPlot(plotDiv, traces, {
+          title: `${wellId} Top-Down Coordinates`,
+          xaxis: { title: 'Easting (X)' },
+          yaxis: { title: 'Northing (Y)', scaleanchor: 'x', scaleratio: 1 },
+          margin: { l: 75, r: 30, t: 50, b: 55 }
+        }, { responsive: true });
+        return;
+      }
+
+      // plotType === 'psd'
+      if (well.type === 'new') {
+        const result = runPipeline(wellId, state.selectedTargetCurves, state.overrides);
+        if (result && result.activeData.length > 0) {
+          const { activeData, globalEstPass, weightTable, columns, csvRows } = result;
+          state.currentCsvRows = csvRows;
+
+          const traces = activeData.map(d => ({
+            x: SIZES,
+            y: d.pass,
+            mode: 'lines',
+            name: `${d.w} ${d.layerName}`,
+            line: { dash: 'dash' }
+          }));
+
+          traces.push({
+            x: SIZES,
+            y: globalEstPass,
+            mode: 'lines+markers',
+            name: `${wellId} (Est Baseline)`,
+            line: { color: 'black', width: 4 }
+          });
+
+          Plotly.newPlot(plotDiv, traces, {
+            title: 'Dynamic Curve Estimation',
+            xaxis: { type: 'log', autorange: 'reversed', title: 'Particle Size (μm)' },
+            yaxis: { title: 'Cumulative Passing (%)', range: [0, 100] },
+            margin: { l: 60, r: 25, t: 50, b: 55 }
+          }, { responsive: true });
+
+          const passRev = globalEstPass.slice().reverse();
+          const sizesRev = SIZES.slice().reverse();
+          const d10Est = npInterp(10.0, passRev, sizesRev);
+          const d50Est = npInterp(50.0, passRev, sizesRev);
+          const d90Est = npInterp(90.0, passRev, sizesRev);
+
+          // Statistical Parameters Card
+          const statsCard = document.createElement('div');
+          statsCard.className = 'stats-card';
+          statsCard.innerHTML = `
+            <h4>Estimated Statistical Parameters</h4>
+            <ul>
+              <li><b>D10: </b>${d10Est.toFixed(1)} μm <span style="color:#555">- The particle size at which 10% of the sample mass is finer.</span></li>
+              <li><b>D50: </b>${d50Est.toFixed(1)} μm <span style="color:#555">- The median particle size at which 50% of the sample mass is finer.</span></li>
+              <li><b>D90: </b>${d90Est.toFixed(1)} μm <span style="color:#555">- The particle size at which 90% of the sample mass is finer.</span></li>
+            </ul>
+          `;
+          tablesContainer.appendChild(statsCard);
+
+          // Editable Weighting Matrix Table
+          const wtHeading = document.createElement('h4');
+          wtHeading.className = 'section-heading';
+          wtHeading.textContent = 'Analysis & Weighting Matrix (Editable)';
+          tablesContainer.appendChild(wtHeading);
+
+          const wtTable = document.createElement('table');
+          wtTable.className = 'data-table';
+          wtTable.innerHTML = `
+            <thead>
+              <tr>
+                <th>Core ID</th>
+                <th>Dist</th>
+                <th>Field α</th>
+                <th>Outlier β</th>
+                <th>D50</th>
+                <th>Wt (%)</th>
+              </tr>
+            </thead>
+          `;
+          const wtBody = document.createElement('tbody');
+          weightTable.forEach(row => {
+            const tr = document.createElement('tr');
+            if (row.is_outlier) tr.className = 'outlier-row';
+
+            const tdCore = document.createElement('td');
+            tdCore.textContent = row['Core ID'];
+
+            const tdDist = document.createElement('td');
+            tdDist.textContent = row['Dist (m/ft)'];
+
+            const tdAlpha = document.createElement('td');
+            const alphaInput = document.createElement('input');
+            alphaInput.type = 'number';
+            alphaInput.step = '0.1';
+            alphaInput.value = row['Field α'];
+            alphaInput.className = 'weight-input alpha-input';
+            alphaInput.addEventListener('change', e => {
+              const v = parseFloat(e.target.value);
+              if (!isNaN(v)) {
+                state.overrides[`alpha_${row.val_id}`] = v;
+                updateVisuals();
+              }
+            });
+            tdAlpha.appendChild(alphaInput);
+
+            const tdBeta = document.createElement('td');
+            const betaInput = document.createElement('input');
+            betaInput.type = 'number';
+            betaInput.step = '0.1';
+            betaInput.value = row['Outlier β'];
+            betaInput.className = 'weight-input beta-input';
+            betaInput.addEventListener('change', e => {
+              const v = parseFloat(e.target.value);
+              if (!isNaN(v)) {
+                state.overrides[`beta_${row.val_id}`] = v;
+                updateVisuals();
+              }
+            });
+            tdBeta.appendChild(betaInput);
+
+            const tdD50 = document.createElement('td');
+            tdD50.textContent = row['D50'];
+
+            const tdWt = document.createElement('td');
+            tdWt.innerHTML = `<strong style="color:#27ae60">${row['Wt (%)']}%</strong>`;
+
+            tr.append(tdCore, tdDist, tdAlpha, tdBeta, tdD50, tdWt);
+            wtBody.appendChild(tr);
+          });
+          wtTable.appendChild(wtBody);
+          tablesContainer.appendChild(wtTable);
+
+          // Cumulative Retained PSD Table
+          const retHeading = document.createElement('h4');
+          retHeading.className = 'section-heading';
+          retHeading.textContent = 'Cumulative Retained PSD Table';
+          tablesContainer.appendChild(retHeading);
+
+          const wrap = document.createElement('div');
+          wrap.className = 'scroll-table-wrap';
+          const retTable = document.createElement('table');
+          retTable.className = 'data-table';
+
+          const thead = document.createElement('thead');
+          const headRow = document.createElement('tr');
+          columns.forEach(col => {
+            const th = document.createElement('th');
+            th.textContent = col;
+            if (col.includes('Est')) th.className = 'est-col-header';
+            headRow.appendChild(th);
+          });
+          thead.appendChild(headRow);
+          retTable.appendChild(thead);
+
+          const tbody = document.createElement('tbody');
+          csvRows.forEach(r => {
+            const tr = document.createElement('tr');
+            columns.forEach(col => {
+              const td = document.createElement('td');
+              td.textContent = r[col];
+              if (col.includes('Est')) td.className = 'est-col-cell';
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+          retTable.appendChild(tbody);
+          wrap.appendChild(retTable);
+          tablesContainer.appendChild(wrap);
+
+          // Download CSV Button
+          const dlBtn = document.createElement('button');
+          dlBtn.className = 'btn-download';
+          dlBtn.textContent = 'Download Estimation Table (CSV)';
+          dlBtn.addEventListener('click', () => downloadCsv(columns, csvRows, `${wellId}_Curve_Data.csv`));
+          tablesContainer.appendChild(dlBtn);
+        } else {
+          Plotly.newPlot(plotDiv, [], {
+            title: 'Select offset curves to generate estimation',
+            margin: { l: 60, r: 25, t: 50, b: 55 }
+          }, { responsive: true });
+        }
+      } else {
+        // Offset Analog Well PSD Plot
+        const curves = allPSDData[wellId] || [];
+        const selectedCurves = curves.filter(c => state.selectedOffsetLayers.includes(c.layer));
+
+        if (selectedCurves.length > 0) {
+          const traces = selectedCurves.map(c => ({
+            x: SIZES,
+            y: c.pass,
+            mode: 'lines+markers',
+            name: c.layer
+          }));
+
+          Plotly.newPlot(plotDiv, traces, {
+            title: `${wellId} PSD Curves`,
+            xaxis: { type: 'log', autorange: 'reversed', title: 'Particle Size (μm)' },
+            yaxis: { title: 'Cumulative Passing (%)', range: [0, 100] },
+            margin: { l: 60, r: 25, t: 50, b: 55 }
+          }, { responsive: true });
+
+          const columns = ['Size (um)', ...selectedCurves.map(c => c.layer)];
+          const csvRows = SIZES.map((sz, idx) => {
+            const row = { 'Size (um)': sz };
+            selectedCurves.forEach(c => {
+              row[c.layer] = roundTo1(100 - c.pass[idx]);
+            });
+            return row;
+          });
+          state.currentCsvRows = csvRows;
+
+          const dlBtn = document.createElement('button');
+          dlBtn.className = 'btn-download';
+          dlBtn.style.marginTop = '10px';
+          dlBtn.textContent = 'Download Offset PSD Table (CSV)';
+          dlBtn.addEventListener('click', () => downloadCsv(columns, csvRows, `${wellId}_Curve_Data.csv`));
+          tablesContainer.appendChild(dlBtn);
+        } else {
+          Plotly.newPlot(plotDiv, [], {
+            title: 'Select curves to plot',
+            margin: { l: 60, r: 25, t: 50, b: 55 }
+          }, { responsive: true });
+        }
+      }
+    }
+
+    function downloadCsv(columns, rows, filename) {
+      const escapeCsv = val => {
+        const s = String(val ?? '');
+        return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [columns.map(escapeCsv).join(',')];
+      rows.forEach(r => {
+        lines.push(columns.map(col => escapeCsv(r[col])).join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Event Listeners
+    document.getElementById('est-layer-dropdown').addEventListener('change', e => {
+      state.selectedTargetLayer = e.target.value;
+      state.overrides = {};
+      populateTargetChecklist();
+      updateVisuals();
+    });
+
+    document.getElementById('plot-selector').addEventListener('change', () => {
+      updateVisuals();
+    });
+
+    // Boot application
+    window.addEventListener('DOMContentLoaded', () => {
+      initMapAndDropdown();
+    });
+  </script>
+</body>
+</html>
